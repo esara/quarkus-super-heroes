@@ -1,48 +1,90 @@
 #kind: Gateway
 #apiVersion: gateway.networking.k8s.io/v1
 #metadata:
-#    name: internal-http
+#  name: internal-http
 #spec:
-#    # Specify an existing GatewayClass.
-#    gatewayClassName: gke-l7-rilb
-#    listeners:
-#        # Listen for HTTP traffic on port 80.
-#        - name: http
-#          protocol: HTTP
-#          port: 80
+#  # Specify an existing GatewayClass.
+#  gatewayClassName: gke-l7-rilb
+#  listeners:
+#    # Listen for HTTP traffic on port 80.
+#    - name: http
+#      protocol: HTTP
+#      port: 80
 #---
 #apiVersion: gateway.networking.k8s.io/v1
 #kind: HTTPRoute
 #metadata:
-#    name: quarkus
+#  name: quarkus
 #spec:
-#    parentRefs:
+#  hostnames:
+#    - quarkus.chaos2.causely.app
+#  parentRefs:
 #    - name: internal-http
 #      namespace: quarkus-super-heroes
-#    rules:
+#  rules:
 #    - backendRefs:
-#      - name: quarkus-workshop-ui
-#        namespace: quarkus-super-heroes
-#        port: 8080
+#        - name: quarkus-workshop-ui
+#          namespace: quarkus-super-heroes
+#          port: 8080
 #    - backendRefs:
-#      - name: quarkus-workshop-fight
-#        namespace: quarkus-super-heroes
-#        port: 8080
+#        - name: quarkus-workshop-fight
+#          namespace: quarkus-super-heroes
+#          port: 8080
 #      matches:
-#      - path:
-#          type: PathPrefix
-#          value: /api/fights
+#        - path:
+#            type: PathPrefix
+#            value: /api/fights
+#---
+#apiVersion: networking.gke.io/v1
+#kind: HealthCheckPolicy
+#metadata:
+#  name: fight-health-check
+#  namespace: quarkus-super-heroes
+#spec:
+#  default:
+#    config:
+#      type: HTTP
+#      httpHealthCheck:
+#        requestPath: /q/health/ready
+#        port: 8080
+#  targetRef:
+#    group: ""
+#    kind: Service
+#    name: quarkus-workshop-fight
 #---
 #apiVersion: gateway.networking.k8s.io/v1
 #kind: HTTPRoute
 #metadata:
-#    name: quarkus-stats
+#  name: quarkus-stats
 #spec:
-#    parentRefs:
-#        - name: internal-http
+#  hostnames:
+#    - quarkus.chaos2.causely.app
+#  parentRefs:
+#    - name: internal-http
+#      namespace: quarkus-super-heroes
+#  rules:
+#    - backendRefs:
+#        - name: quarkus-workshop-stat
 #          namespace: quarkus-super-heroes
-#    rules:
-#        - backendRefs:
-#              - name: quarkus-workshop-stat
-#                namespace: quarkus-super-heroes
-#                port: 8080
+#          port: 8080
+#      matches:
+#        - path:
+#            type: PathPrefix
+#            value: /stats/team
+#        - path:
+#            type: PathPrefix
+#            value: /stats/winners
+#    - backendRefs:
+#        - name: quarkus-workshop-stat
+#          namespace: quarkus-super-heroes
+#          port: 8080
+#      matches:
+#        - path:
+#            type: PathPrefix
+#            value: /stats
+#      filters:
+#        - type: URLRewrite
+#          urlRewrite:
+#            path:
+#              type: ReplacePrefixMatch
+#              replacePrefixMatch: /

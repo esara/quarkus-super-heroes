@@ -230,6 +230,7 @@ class NarrationResourceIT {
 
       return Map.of(
         "quarkus.langchain4j.openai.enable-integration", "true",
+        "quarkus.langchain4j.openai.chat-model.model-name", "gpt-4o-mini",
         "quarkus.langchain4j.openai.log-requests", "true",
         "quarkus.langchain4j.openai.log-responses", "true",
         "quarkus.langchain4j.openai.base-url", "http://%s:${%s}/v1/".formatted(hostname, WireMockConfigKey.PORT),
