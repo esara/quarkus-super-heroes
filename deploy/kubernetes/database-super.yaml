@@ -26,4 +26,4 @@ spec:
     villain: superbad
     locations: superlocation
   postgresql:
-    version: "16"
+    version: "18"
