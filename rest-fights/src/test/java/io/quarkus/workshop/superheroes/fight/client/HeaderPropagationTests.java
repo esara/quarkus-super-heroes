@@ -28,10 +28,10 @@ import io.quarkus.workshop.superheroes.fight.Fighters;
 import io.quarkus.workshop.superheroes.fight.HeroesVillainsNarrationWiremockServerResource;
 import io.quarkus.workshop.superheroes.fight.InjectWireMock;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.tomakehurst.wiremock.WireMockServer;
 import com.github.tomakehurst.wiremock.client.WireMock;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 @QuarkusTest
 @WithTestResource(HeroesVillainsNarrationWiremockServerResource.class)
@@ -165,7 +165,7 @@ class HeaderPropagationTests {
     try {
       return this.objectMapper.writeValueAsString(entity);
     }
-    catch (JsonProcessingException ex) {
+    catch (JacksonException ex) {
       throw new RuntimeException(ex);
     }
   }

@@ -30,10 +30,10 @@ import io.quarkus.websockets.next.WebSocketClientConnection;
 import io.quarkus.workshop.superheroes.statistics.domain.Score;
 import io.quarkus.workshop.superheroes.statistics.domain.TeamScore;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import io.smallrye.mutiny.Multi;
 import io.smallrye.mutiny.Uni;
 import io.smallrye.mutiny.unchecked.Unchecked;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Tests for the {@link TopWinnerWebSocket} and {@link TeamStatsWebSocket} classes.

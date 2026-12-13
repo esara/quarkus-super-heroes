@@ -17,10 +17,7 @@ quarkus:
     test-port: 0
   grpc:
     server:
-      use-separate-server: false
       enable-reflection-service: true
-      port: "${quarkus.http.port}"
-      test-port: "${quarkus.http.test-port}"
   datasource:
     jdbc:
       telemetry: true
@@ -31,6 +28,13 @@ quarkus:
       otlp:
         traces:
           endpoint: http://localhost:4317
+          protocol: grpc
+    traces:
+      sampler: parentbased_always_on
+    metrics:
+      enabled: false
+    logs:
+      enabled: false
   hibernate-orm:
     schema-management:
       strategy: drop-and-create

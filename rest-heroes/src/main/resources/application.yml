@@ -19,6 +19,13 @@ quarkus:
       otlp:
         traces:
           endpoint: http://localhost:4317
+          protocol: grpc
+    traces:
+      sampler: parentbased_always_on
+    metrics:
+      enabled: false
+    logs:
+      enabled: false
   hibernate-orm:
     schema-management:
       strategy: drop-and-create
