@@ -25,12 +25,11 @@ import jakarta.websocket.OnError;
 import jakarta.websocket.OnMessage;
 import jakarta.websocket.OnOpen;
 
-import org.apache.avro.util.ClassSecurityValidator;
 import org.apache.kafka.clients.producer.ProducerRecord;
-import org.apache.kafka.common.errors.TopicExistsException;
 import org.apache.kafka.common.serialization.Serde;
 import org.apache.kafka.common.serialization.Serdes;
 import org.jboss.logging.Logger;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -43,17 +42,17 @@ import io.quarkus.test.kafka.KafkaCompanionResource;
 import io.quarkus.workshop.superheroes.fight.schema.Fight;
 import io.quarkus.workshop.superheroes.statistics.domain.TeamScore;
 
-import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonCreator.Mode;
 import com.fasterxml.jackson.annotation.JsonInclude.Include;
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.module.paramnames.ParameterNamesModule;
 import io.apicurio.registry.serde.avro.AvroKafkaDeserializer;
 import io.apicurio.registry.serde.avro.AvroKafkaSerializer;
 import io.apicurio.registry.serde.avro.AvroSerdeConfig;
 import io.apicurio.registry.serde.avro.ReflectAvroDatumProvider;
 import io.smallrye.mutiny.unchecked.Unchecked;
 import io.smallrye.reactive.messaging.kafka.companion.KafkaCompanion;
-import tools.jackson.databind.DeserializationFeature;
-import tools.jackson.databind.ObjectMapper;
-import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Integration tests for the {@link TeamStatsWebSocket} and {@link TopWinnerWebSocket} WebSockets.
@@ -74,13 +73,6 @@ class WebSocketsIT {
     .changeDefaultPropertyInclusion(inclusion -> JsonInclude.Value.construct(Include.NON_EMPTY, Include.NON_EMPTY))
     .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
     .build();
-
-  static {
-    ClassSecurityValidator.setGlobal(ClassSecurityValidator.composite(
-      ClassSecurityValidator.getGlobal(),
-      ClassSecurityValidator.builder().add(Fight.class).build()
-    ));
-  }
 
 	@TestHTTPResource("/stats/team")
 	URI teamStatsUri;
@@ -115,12 +107,6 @@ class WebSocketsIT {
 			// Wait for each client to emit a CONNECT message
 			waitForClientsToStart(teamStatsMessages, topWinnerMessages);
 
-			try {
-				companion.topics().createAndWait("fights", 1);
-			} catch (TopicExistsException ignored) {
-				companion.topics().waitForTopic("fights").await().atMost(Duration.ofSeconds(30));
-			}
-
 			// Create 10 fights, split between heroes and villains winning
 			var sampleFights = createSampleFights();
 
@@ -129,20 +115,12 @@ class WebSocketsIT {
         .fromRecords(sampleFights.stream()
           .map(fight -> new ProducerRecord<String, Fight>("fights", fight))
           .toList()
-        )
-        .awaitCompletion(Duration.ofSeconds(30));
+        );
 
 			// Wait for our messages to appear in the queue
 			await()
 				.atMost(Duration.ofMinutes(5))
-				.untilAsserted(() -> {
-					assertThat(teamStatsMessages)
-						.as("Team stats messages; top winner messages: %s", topWinnerMessages)
-						.hasSize(sampleFights.size());
-					assertThat(topWinnerMessages)
-						.as("Top winner messages; team stats messages: %s", teamStatsMessages)
-						.hasSize(sampleFights.size());
-				});
+				.until(() -> (teamStatsMessages.size() == sampleFights.size()) && (topWinnerMessages.size() == sampleFights.size()));
 
 			validateTeamStats(teamStatsMessages);
 			validateTopWinnerStats(topWinnerMessages);
@@ -258,12 +236,7 @@ class WebSocketsIT {
 		await()
 			.atMost(Duration.ofMinutes(5))
 			.pollInterval(Duration.ofSeconds(10))
-			.untilAsserted(() -> {
-				assertThat(teamStatsMessages).contains("CONNECT");
-				assertThat(topWinnerMessages).contains("CONNECT");
-			});
-		teamStatsMessages.remove("CONNECT");
-		topWinnerMessages.remove("CONNECT");
+			.until(() -> "CONNECT".equals(teamStatsMessages.poll()) && "CONNECT".equals(topWinnerMessages.poll()));
 	}
 
   private static TeamScore createTeamScoreFromJsonString(String teamScoreJson) {
