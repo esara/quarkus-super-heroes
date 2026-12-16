@@ -64,6 +64,7 @@ cd rest-heroes && ./mvnw quarkus:dev
 
 - **Java 21** required (`maven.compiler.release=21`)
 - **Quarkus platform version** managed via `quarkus.platform.version` property in root pom.xml
+- **OpenTelemetry export**: the collector in `monitoring/config/otel-collector-config.yml` only accepts OTLP gRPC on 4317, so every service sets `quarkus.otel.exporter.otlp.traces.protocol=grpc` (the Quarkus 4 default is `http/protobuf` on 4318)
 - **Maven wrapper** (`./mvnw`) — do not use system Maven
 - **Reactive vs blocking**: rest-heroes and rest-fights use Hibernate Reactive with Panache; rest-villains uses Hibernate ORM with Panache (blocking)
 - **Contract testing**: Pact consumer/provider tests across services (pact files in `src/test/resources/pacts/`)

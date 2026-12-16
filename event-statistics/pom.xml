@@ -4,7 +4,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>io.quarkus.workshop.super-heroes</groupId>
   <artifactId>event-statistics</artifactId>
-  <version>3.0.0-SNAPSHOT</version>
+  <version>4.0.0-SNAPSHOT</version>
   <name>Quarkus Workshop :: Super-Heroes :: Statistics Microservice</name>
   <description>The event statistics microservice utilizing WebSockets</description>
   <properties>
@@ -19,7 +19,7 @@
     <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
     <quarkus.platform.artifact-id>quarkus-bom</quarkus.platform.artifact-id>
     <quarkus.platform.group-id>io.quarkus.platform</quarkus.platform.group-id>
-    <quarkus.platform.version>3.40.2</quarkus.platform.version>
+    <quarkus.platform.version>4.0.2</quarkus.platform.version>
     <surefire-plugin.version>3.6.1</surefire-plugin.version>
   </properties>
   <dependencyManagement>

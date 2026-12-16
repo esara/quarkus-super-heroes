@@ -22,12 +22,12 @@ import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.workshop.superheroes.fight.HeroesVillainsNarrationWiremockServerResource;
 import io.quarkus.workshop.superheroes.fight.InjectWireMock;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.tomakehurst.wiremock.WireMockServer;
 import io.smallrye.faulttolerance.api.CircuitBreakerMaintenance;
 import io.smallrye.faulttolerance.api.CircuitBreakerState;
 import io.smallrye.mutiny.helpers.test.UniAssertSubscriber;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Tests for the {@link io.quarkus.workshop.superheroes.fight.client.HeroClient}. Uses wiremock to stub responses and verify interactions.
@@ -197,7 +197,7 @@ class HeroClientTests {
     try {
       return this.objectMapper.writeValueAsString(DEFAULT_HERO);
     }
-    catch (JsonProcessingException ex) {
+    catch (JacksonException ex) {
       throw new RuntimeException(ex);
     }
   }

@@ -14,6 +14,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.wiremock.grpc.dsl.WireMockGrpcService;
 
+import io.quarkus.test.common.TestResourceScope;
 import io.quarkus.test.common.WithTestResource;
 import io.quarkus.test.junit.QuarkusTest;
 
@@ -35,7 +36,7 @@ import io.smallrye.mutiny.helpers.test.UniAssertSubscriber;
  * </p>
  */
 @QuarkusTest
-@WithTestResource(LocationsWiremockGrpcServerResource.class)
+@WithTestResource(value = LocationsWiremockGrpcServerResource.class, scope = TestResourceScope.RESTRICTED_TO_CLASS)
 class LocationClientFindRandomLocationCircuitBreakerTest {
 
   @Inject
@@ -74,7 +75,7 @@ class LocationClientFindRandomLocationCircuitBreakerTest {
           .subscribe().withSubscriber(UniAssertSubscriber.create())
           .assertSubscribed()
           .awaitFailure(Duration.ofSeconds(5))
-          .assertFailedWith(StatusRuntimeException.class)
+          .assertFailedWith(StatusRuntimeException.class, "UNAVAILABLE: Service isn't there")
       );
 
     var ex = this.locationClient.findRandomLocation()
