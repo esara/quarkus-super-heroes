@@ -40,3 +40,10 @@ nb-configuration.xml
 .jpb
 **/deploy/k8s/gen
 .quarkus
+`**/deploy/helm/**/Chart.lock
+**/deploy/helm/**/charts/*.tgz
+**/node_modules/**
+/ui-super-heroes/src/main/webui/build/
+.mcp.json
+.tasks/
+.explyt/
