@@ -21,9 +21,6 @@ on:
       - '.github/workflows/build-push-container-images-rhbq-3.20.yml'
       - '.github/calculateModules.java'
       - '.sonarlint/**'
-      - 'scripts/deploy-to-azure-containerapps.sh'
-      - 'scripts/create-azure-openai-resources.sh'
-      - 'scripts/delete-azure-openai-resources.sh'
       - 'scripts/watch-services.sh'
       - '**/hyperfoil/**'
     branches:
@@ -58,10 +55,13 @@ on:
       - '.sonarlint/**'
       - 'scripts/*.sh'
       - '**/hyperfoil/**'
+  merge_group:
+    types:
+      - checks_requested
   workflow_dispatch:
 
 concurrency:
-  group: "workflow = ${{ github.workflow }}, ref = ${{ github.event.ref }}, pr = ${{ github.event.pull_request.id }}"
+  group: "workflow = ${{ github.workflow }}, ref = ${{ github.event.ref || github.ref }}, pr = ${{ github.event.pull_request.id }}"
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -72,17 +72,16 @@ jobs:
       fail-fast: true
       matrix:
         java:
-          - '21'
+          - '25'
         project:
-          - { name: event-statistics }
-          - { name: rest-fights }
-          - { name: rest-heroes }
-          - { name: rest-villains }
-          - { name: rest-narration }
-          - { name: rest-narration, openai-type: azure-openai }
-          - { name: grpc-locations }
-          - { name: ui-super-heroes }
-    name: "build-test-${{ matrix.project.name }}-${{ matrix.java }}-${{ matrix.project.openai-type }}"
+          - event-statistics
+          - rest-fights
+          - rest-heroes
+          - rest-villains
+          - rest-narration
+          - grpc-locations
+          - ui-super-heroes
+    name: "build-test-${{ matrix.project }}-${{ matrix.java }}"
     steps:
       - uses: actions/checkout@v7.0.1
 
@@ -93,15 +92,8 @@ jobs:
           distribution: temurin
           cache: maven
 
-      - name: Create env vars
-        if: matrix.project.openai-type
-        working-directory: ${{ matrix.project.name }}
-        run: |
-          echo "QUARKUS_PROFILE=${{ matrix.project.openai-type }}" >> $GITHUB_ENV && \
-          echo "QUARKUS_TEST_INTEGRATION_TEST_PROFILE=${{ matrix.project.openai-type }}" >> $GITHUB_ENV
-
-      - name: "build-test-jvm-${{ matrix.project.name }}-java-${{ matrix.java }}-${{ matrix.project.openai-type }}"
-        working-directory: ${{ matrix.project.name }}
+      - name: "build-test-jvm-${{ matrix.project }}-java-${{ matrix.java }}"
+        working-directory: ${{ matrix.project }}
         run: |
           ./mvnw -B clean verify \
             -Dquarkus.http.host=0.0.0.0 \
@@ -115,15 +107,14 @@ jobs:
       fail-fast: true
       matrix:
         java:
-          - '21'
+          - '25'
         project:
-          - { name: rest-heroes }
-          - { name: rest-villains }
-          - { name: rest-narration }
-          - { name: rest-narration, openai-type: azure-openai }
-          - { name: grpc-locations }
-          - { name: ui-super-heroes }
-    name: "container-build-test-${{ matrix.project.name }}-${{ matrix.java }}-${{ matrix.project.openai-type }}"
+          - rest-heroes
+          - rest-villains
+          - rest-narration
+          - grpc-locations
+          - ui-super-heroes
+    name: "container-build-test-${{ matrix.project }}-${{ matrix.java }}"
     steps:
       - uses: actions/checkout@v7.0.1
 
@@ -134,15 +125,8 @@ jobs:
           distribution: temurin
           cache: maven
 
-      - name: Create env vars
-        if: matrix.project.openai-type
-        working-directory: ${{ matrix.project.name }}
-        run: |
-          echo "QUARKUS_PROFILE=${{ matrix.project.openai-type }}" >> $GITHUB_ENV && \
-          echo "QUARKUS_TEST_INTEGRATION_TEST_PROFILE=${{ matrix.project.openai-type }}" >> $GITHUB_ENV  
-
-      - name: "build-test-jvm-container-${{ matrix.project.name }}-java-${{ matrix.java }}"
-        working-directory: ${{ matrix.project.name }}
+      - name: "build-test-jvm-container-${{ matrix.project }}-java-${{ matrix.java }}"
+        working-directory: ${{ matrix.project }}
         run: |
           ./mvnw -B clean verify \
             -Dquarkus.http.host=0.0.0.0 \
@@ -159,7 +143,7 @@ jobs:
       fail-fast: true
       matrix:
         java:
-          - '21'
+          - '25'
         project:
           - event-statistics
           - rest-fights
@@ -190,22 +174,21 @@ jobs:
       fail-fast: true
       matrix:
         java:
-          - { jvm: '21', mandrel: '21' }
+          - { jvm: '25', mandrel: '25' }
         project:
-          - { name: event-statistics }
-          - { name: rest-fights }
-          - { name: rest-heroes }
-          - { name: rest-villains }
-          - { name: rest-narration }
-          - { name: rest-narration, openai-type: azure-openai }
-          - { name: grpc-locations }
-          - { name: ui-super-heroes }
-    name: "native-build-test-${{ matrix.project.name }}-${{ matrix.project.openai-type }}"
+          - event-statistics
+          - rest-fights
+          - rest-heroes
+          - rest-villains
+          - rest-narration
+          - grpc-locations
+          - ui-super-heroes
+    name: "native-build-test-${{ matrix.project }}"
     steps:
       - uses: actions/checkout@v7.0.1
 
       - name: Setup GraalVM
-        uses: graalvm/setup-graalvm@v1.6.11
+        uses: graalvm/setup-graalvm@v1.6.10
         with:
           java-version: '${{ matrix.java.mandrel }}'
           distribution: 'mandrel'
@@ -213,15 +196,8 @@ jobs:
           native-image-job-reports: 'true'
           native-image-pr-reports: 'true'
 
-      - name: Create env vars
-        if: matrix.project.openai-type
-        working-directory: ${{ matrix.project.name }}
-        run: |
-          echo "QUARKUS_PROFILE=${{ matrix.project.openai-type }}" >> $GITHUB_ENV && \
-          echo "QUARKUS_TEST_INTEGRATION_TEST_PROFILE=${{ matrix.project.openai-type }}" >> $GITHUB_ENV
-
-      - name: "build-test-native-${{ matrix.project.name }}-java-${{ matrix.java.jvm }}-${{ matrix.project.openai-type }}"
-        working-directory: ${{ matrix.project.name }}
+      - name: "build-test-native-${{ matrix.project }}-java-${{ matrix.java.jvm }}"
+        working-directory: ${{ matrix.project }}
         run: |
           ./mvnw -B clean verify -Pnative \
             -Dquarkus.http.host=0.0.0.0 \
@@ -235,20 +211,19 @@ jobs:
       fail-fast: true
       matrix:
         java:
-          - { jvm: '21', mandrel: '21' }
+          - { jvm: '25', mandrel: '25' }
         project:
-          - { name: rest-heroes }
-          - { name: rest-villains }
-          - { name: rest-narration }
-          - { name: rest-narration, openai-type: azure-openai }
-          - { name: grpc-locations }
-          - { name: ui-super-heroes }
-    name: "native-container-build-test-${{ matrix.project.name }}-${{ matrix.project.openai-type }}"
+          - rest-heroes
+          - rest-villains
+          - rest-narration
+          - grpc-locations
+          - ui-super-heroes
+    name: "native-container-build-test-${{ matrix.project }}"
     steps:
       - uses: actions/checkout@v7.0.1
 
       - name: Setup GraalVM
-        uses: graalvm/setup-graalvm@v1.6.11
+        uses: graalvm/setup-graalvm@v1.6.10
         with:
           java-version: '${{ matrix.java.mandrel }}'
           distribution: 'mandrel'
@@ -256,15 +231,8 @@ jobs:
           native-image-job-reports: 'true'
           native-image-pr-reports: 'true'
 
-      - name: Create env vars
-        if: matrix.project.openai-type
-        working-directory: ${{ matrix.project.name }}
-        run: |
-          echo "QUARKUS_PROFILE=${{ matrix.project.openai-type }}" >> $GITHUB_ENV && \
-          echo "QUARKUS_TEST_INTEGRATION_TEST_PROFILE=${{ matrix.project.openai-type }}" >> $GITHUB_ENV
-
-      - name: "build-test-native-container-${{ matrix.project.name }}-java-${{ matrix.java.jvm }}"
-        working-directory: ${{ matrix.project.name }}
+      - name: "build-test-native-container-${{ matrix.project }}-java-${{ matrix.java.jvm }}"
+        working-directory: ${{ matrix.project }}
         run: |
           ./mvnw -B clean verify -Pnative \
             -Dquarkus.http.host=0.0.0.0 \
@@ -282,7 +250,7 @@ jobs:
       fail-fast: true
       matrix:
         java:
-          - { jvm: '21', mandrel: '21' }
+          - { jvm: '25', mandrel: '25' }
         project:
           - event-statistics
           - rest-fights
@@ -291,7 +259,7 @@ jobs:
       - uses: actions/checkout@v7.0.1
 
       - name: Setup GraalVM
-        uses: graalvm/setup-graalvm@v1.6.11
+        uses: graalvm/setup-graalvm@v1.6.10
         with:
           java-version: '${{ matrix.java.mandrel }}'
           distribution: 'mandrel'
