@@ -45,6 +45,7 @@ import io.quarkus.workshop.superheroes.fight.Fight;
 import io.quarkus.workshop.superheroes.fight.FightImage;
 import io.quarkus.workshop.superheroes.fight.ImageGenerationRequest;
 import io.quarkus.workshop.superheroes.fight.FightLocation;
+import io.quarkus.workshop.superheroes.fight.FightResourceITProfile;
 import io.quarkus.workshop.superheroes.fight.FightRequest;
 import io.quarkus.workshop.superheroes.fight.Fighters;
 import io.quarkus.workshop.superheroes.fight.HeroesVillainsNarrationWiremockServerResource;
@@ -93,7 +94,7 @@ import tools.jackson.databind.json.JsonMapper;
  * @see KafkaCompanionResource
  */
 @QuarkusIntegrationTest
-@TestProfile(ShorterTimeoutsProfile.class)
+@TestProfile(FightResourceITProfile.class)
 @WithTestResource(HeroesVillainsNarrationWiremockServerResource.class)
 @WithTestResource(KafkaCompanionResource.class)
 @WithTestResource(LocationsWiremockGrpcServerResource.class)
@@ -190,6 +191,16 @@ class FightResourceIT {
     "https://raw.githubusercontent.com/quarkusio/quarkus-super-heroes/characterdata/images/locations/gotham_city.jpg"
   );
 
+  private static final String LONG_WINNER_POWERS = "Long hero powers: " + "hero-power ".repeat(30);
+  private static final String LONG_WINNER_PICTURE = "https://example.test/" + "winner-picture/".repeat(30);
+  private static final String LONG_LOSER_POWERS = "Long villain powers: " + "villain-power ".repeat(30);
+  private static final String LONG_LOSER_PICTURE = "https://example.test/" + "loser-picture/".repeat(30);
+  private static final FightLocation LONG_TEXT_LOCATION = new FightLocation(
+    "Gotham City " + "gotham-".repeat(40),
+    "Long location description: " + "description ".repeat(30),
+    "https://example.test/" + "location-picture/".repeat(30)
+  );
+
   private static final Location DEFAULT_GRPC_LOCATION = Location.newBuilder()
     .setName(DEFAULT_LOCATION.name())
     .setDescription(DEFAULT_LOCATION.description())
@@ -229,6 +240,68 @@ class FightResourceIT {
     serde.configure(companion.getCommonClientConfig(), false);
     companion.registerSerde(io.quarkus.workshop.superheroes.fight.schema.Fight.class, serde);
 	}
+
+  @Test
+  @Order(DEFAULT_ORDER - 1)
+  void seedFights() throws InterruptedException {
+    var fightsToSeed = List.of(
+      new FightRequest(
+        new Hero(
+          "Shikamaru",
+          1,
+          "https://raw.githubusercontent.com/quarkusio/quarkus-super-heroes/characterdata/images/nara-shikamaru-1970614934047311432.jpg",
+          DEFAULT_HERO_POWERS
+        ),
+        new Villain(
+          "Annihilus",
+          23,
+          "https://raw.githubusercontent.com/quarkusio/quarkus-super-heroes/characterdata/images/annihilus--751928780106678215.jpg",
+          DEFAULT_VILLAIN_POWERS
+        ),
+        new FightLocation(
+          "Earth",
+          "Earth, our home planet, is the only place we know of so far that is inhabited by living things.",
+          "https://raw.githubusercontent.com/quarkusio/quarkus-super-heroes/characterdata/images/locations/earth.jpg"
+        )
+      ),
+      new FightRequest(
+        new Hero(
+          "Galadriel",
+          10,
+          "https://raw.githubusercontent.com/quarkusio/quarkus-super-heroes/characterdata/images/galadriel--1293733805363806029.jpg",
+          DEFAULT_HERO_POWERS
+        ),
+        new Villain(
+          "Darth Vader",
+          8,
+          "https://raw.githubusercontent.com/quarkusio/quarkus-super-heroes/characterdata/images/anakin-skywalker--8429855148488965479.jpg",
+          DEFAULT_VILLAIN_POWERS
+        ),
+        new FightLocation(
+          "Krypton",
+          "An ancient world, Krypton was home to advanced civilization known as Kryptonians.",
+          "https://raw.githubusercontent.com/quarkusio/quarkus-super-heroes/characterdata/images/locations/krypton.jpg"
+        )
+      ),
+      new FightRequest(
+        new Hero("Chewbacca", 5, LONG_WINNER_PICTURE, LONG_WINNER_POWERS),
+        new Villain("Wanderer", 3, LONG_LOSER_PICTURE, LONG_LOSER_POWERS),
+        LONG_TEXT_LOCATION
+      )
+    );
+
+    for (var fight : fightsToSeed) {
+      given()
+        .contentType(JSON)
+        .accept(JSON)
+        .body(fight)
+        .post("/api/fights")
+        .then()
+        .statusCode(OK.getStatusCode());
+
+      TimeUnit.MILLISECONDS.sleep(10);
+    }
+  }
 
 	@Test
 	@Order(DEFAULT_ORDER)
@@ -1171,15 +1244,15 @@ class FightResourceIT {
     var expectedFight = new Fight();
     expectedFight.winnerName = "Chewbacca";
     expectedFight.winnerLevel = 5;
-    expectedFight.winnerPicture = "https://raw.githubusercontent.com/quarkusio/quarkus-super-heroes/characterdata/images/chewbacca--684239239428094811.jpg";
-    expectedFight.winnerPowers = DEFAULT_HERO_POWERS;
+    expectedFight.winnerPicture = LONG_WINNER_PICTURE;
+    expectedFight.winnerPowers = LONG_WINNER_POWERS;
     expectedFight.winnerTeam = HEROES_TEAM_NAME;
     expectedFight.loserName = "Wanderer";
     expectedFight.loserLevel = 3;
-    expectedFight.loserPicture = "https://raw.githubusercontent.com/quarkusio/quarkus-super-heroes/characterdata/images/wanderer-300775911119209178.jpg";
-    expectedFight.loserPowers = DEFAULT_VILLAIN_POWERS;
+    expectedFight.loserPicture = LONG_LOSER_PICTURE;
+    expectedFight.loserPowers = LONG_LOSER_POWERS;
     expectedFight.loserTeam = VILLAINS_TEAM_NAME;
-    expectedFight.location = DEFAULT_LOCATION;
+    expectedFight.location = LONG_TEXT_LOCATION;
 
 		var fight = get("/api/fights/{id}", getAndVerifyAllFights().get(0).getId())
 			.then()
@@ -1241,9 +1314,9 @@ class FightResourceIT {
 	void performFightHeroWins() {
     var fights = companion.consume(io.quarkus.workshop.superheroes.fight.schema.Fight.class)
       .withOffsetReset(OffsetResetStrategy.EARLIEST)
-      .withGroupId("fights")
+      .withGroupId("fight-resource-it-hero-wins")
       .withAutoCommit()
-      .fromTopics("fights", 1);
+      .fromTopics("fights", NB_FIGHTS + 1L);
 
     var expectedFight = new Fight();
     expectedFight.winnerName = DEFAULT_HERO.name();
@@ -1282,7 +1355,7 @@ class FightResourceIT {
 				.body("size()", is(NB_FIGHTS + 1));
 
     var fight = fights.awaitCompletion(Duration.ofSeconds(10))
-      .getFirstRecord()
+      .getLastRecord()
       .value();
 
 		assertThat(fight)
@@ -1314,9 +1387,9 @@ class FightResourceIT {
 	void performFightVillainWins() {
     var fights = companion.consume(io.quarkus.workshop.superheroes.fight.schema.Fight.class)
       .withOffsetReset(OffsetResetStrategy.EARLIEST)
-      .withGroupId("fights")
+      .withGroupId("fight-resource-it-villain-wins")
       .withAutoCommit()
-      .fromTopics("fights", 1);
+      .fromTopics("fights", NB_FIGHTS + 2L);
 
     var fightRequest = new FightRequest(
       new Hero(
@@ -1371,7 +1444,7 @@ class FightResourceIT {
 				.body("size()", is(NB_FIGHTS + 2));
 
     var fight = fights.awaitCompletion(Duration.ofSeconds(10))
-      .getFirstRecord()
+      .getLastRecord()
       .value();
 
 		assertThat(fight)
@@ -1449,15 +1522,15 @@ class FightResourceIT {
     var expectedFights = List.of(new Fight(), new Fight(), new Fight());
     expectedFights.get(0).winnerName = "Chewbacca";
     expectedFights.get(0).winnerLevel = 5;
-    expectedFights.get(0).winnerPicture = "https://raw.githubusercontent.com/quarkusio/quarkus-super-heroes/characterdata/images/chewbacca--684239239428094811.jpg";
-    expectedFights.get(0).winnerPowers = DEFAULT_HERO_POWERS;
+    expectedFights.get(0).winnerPicture = LONG_WINNER_PICTURE;
+    expectedFights.get(0).winnerPowers = LONG_WINNER_POWERS;
     expectedFights.get(0).winnerTeam = HEROES_TEAM_NAME;
     expectedFights.get(0).loserName = "Wanderer";
     expectedFights.get(0).loserLevel = 3;
-    expectedFights.get(0).loserPicture = "https://raw.githubusercontent.com/quarkusio/quarkus-super-heroes/characterdata/images/wanderer-300775911119209178.jpg";
-    expectedFights.get(0).loserPowers = DEFAULT_VILLAIN_POWERS;
+    expectedFights.get(0).loserPicture = LONG_LOSER_PICTURE;
+    expectedFights.get(0).loserPowers = LONG_LOSER_POWERS;
     expectedFights.get(0).loserTeam = VILLAINS_TEAM_NAME;
-    expectedFights.get(0).location = DEFAULT_LOCATION;
+    expectedFights.get(0).location = LONG_TEXT_LOCATION;
     expectedFights.get(1).winnerName = "Galadriel";
     expectedFights.get(1).winnerLevel = 10;
     expectedFights.get(1).winnerPicture = "https://raw.githubusercontent.com/quarkusio/quarkus-super-heroes/characterdata/images/galadriel--1293733805363806029.jpg";

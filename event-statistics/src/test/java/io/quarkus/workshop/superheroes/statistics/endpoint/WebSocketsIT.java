@@ -25,7 +25,9 @@ import jakarta.websocket.OnError;
 import jakarta.websocket.OnMessage;
 import jakarta.websocket.OnOpen;
 
+import org.apache.avro.util.ClassSecurityValidator;
 import org.apache.kafka.clients.producer.ProducerRecord;
+import org.apache.kafka.common.errors.TopicExistsException;
 import org.apache.kafka.common.serialization.Serde;
 import org.apache.kafka.common.serialization.Serdes;
 import org.jboss.logging.Logger;
@@ -73,6 +75,13 @@ class WebSocketsIT {
     .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
     .build();
 
+  static {
+    ClassSecurityValidator.setGlobal(ClassSecurityValidator.composite(
+      ClassSecurityValidator.getGlobal(),
+      ClassSecurityValidator.builder().add(Fight.class).build()
+    ));
+  }
+
 	@TestHTTPResource("/stats/team")
 	URI teamStatsUri;
 
@@ -106,6 +115,12 @@ class WebSocketsIT {
 			// Wait for each client to emit a CONNECT message
 			waitForClientsToStart(teamStatsMessages, topWinnerMessages);
 
+			try {
+				companion.topics().createAndWait("fights", 1);
+			} catch (TopicExistsException ignored) {
+				companion.topics().waitForTopic("fights").await().atMost(Duration.ofSeconds(30));
+			}
+
 			// Create 10 fights, split between heroes and villains winning
 			var sampleFights = createSampleFights();
 
@@ -114,12 +129,20 @@ class WebSocketsIT {
         .fromRecords(sampleFights.stream()
           .map(fight -> new ProducerRecord<String, Fight>("fights", fight))
           .toList()
-        );
+        )
+        .awaitCompletion(Duration.ofSeconds(30));
 
 			// Wait for our messages to appear in the queue
 			await()
 				.atMost(Duration.ofMinutes(5))
-				.until(() -> (teamStatsMessages.size() == sampleFights.size()) && (topWinnerMessages.size() == sampleFights.size()));
+				.untilAsserted(() -> {
+					assertThat(teamStatsMessages)
+						.as("Team stats messages; top winner messages: %s", topWinnerMessages)
+						.hasSize(sampleFights.size());
+					assertThat(topWinnerMessages)
+						.as("Top winner messages; team stats messages: %s", teamStatsMessages)
+						.hasSize(sampleFights.size());
+				});
 
 			validateTeamStats(teamStatsMessages);
 			validateTopWinnerStats(topWinnerMessages);
@@ -235,7 +258,12 @@ class WebSocketsIT {
 		await()
 			.atMost(Duration.ofMinutes(5))
 			.pollInterval(Duration.ofSeconds(10))
-			.until(() -> "CONNECT".equals(teamStatsMessages.poll()) && "CONNECT".equals(topWinnerMessages.poll()));
+			.untilAsserted(() -> {
+				assertThat(teamStatsMessages).contains("CONNECT");
+				assertThat(topWinnerMessages).contains("CONNECT");
+			});
+		teamStatsMessages.remove("CONNECT");
+		topWinnerMessages.remove("CONNECT");
 	}
 
   private static TeamScore createTeamScoreFromJsonString(String teamScoreJson) {
