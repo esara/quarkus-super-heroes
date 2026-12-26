@@ -20,7 +20,7 @@
     <quarkus.platform.group-id>io.quarkus.platform</quarkus.platform.group-id>
     <quarkus.platform.version>4.0.2</quarkus.platform.version>
     <quarkus.playwright.version>4.0.1</quarkus.playwright.version>
-    <quinoa.version>2.9.3</quinoa.version>
+    <quinoa.version>4.0.1</quinoa.version>
     <surefire-plugin.version>3.6.1</surefire-plugin.version>
   </properties>
   <dependencyManagement>
