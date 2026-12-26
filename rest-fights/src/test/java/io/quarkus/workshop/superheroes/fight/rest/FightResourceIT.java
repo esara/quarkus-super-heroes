@@ -62,9 +62,8 @@ import io.quarkus.workshop.superheroes.location.grpc.Location;
 import io.quarkus.workshop.superheroes.location.grpc.LocationType;
 import io.quarkus.workshop.superheroes.location.grpc.RandomLocationRequest;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonInclude.Include;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.tomakehurst.wiremock.WireMockServer;
 import com.github.tomakehurst.wiremock.client.WireMock;
 import io.apicurio.registry.serde.avro.AvroKafkaDeserializer;
@@ -74,6 +73,9 @@ import io.apicurio.registry.serde.avro.ReflectAvroDatumProvider;
 import io.restassured.RestAssured;
 import io.restassured.config.HttpClientConfig;
 import io.smallrye.reactive.messaging.kafka.companion.KafkaCompanion;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Integration tests for the application as a whole. Orders tests in an order to faciliate a scenario of interactions
@@ -195,7 +197,9 @@ class FightResourceIT {
     .setType(LocationType.PLANET)
     .build();
 
-	private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
+	private static final ObjectMapper OBJECT_MAPPER = JsonMapper.builder()
+    .changeDefaultPropertyInclusion(inclusion -> JsonInclude.Value.construct(Include.NON_EMPTY, Include.NON_EMPTY))
+    .build();
 
 	private static final int NB_FIGHTS = 3;
 
@@ -211,7 +215,6 @@ class FightResourceIT {
 	@BeforeAll
 	public static void beforeAll() {
 		RestAssured.enableLoggingOfRequestAndResponseIfValidationFails();
-    OBJECT_MAPPER.setDefaultPropertyInclusion(Include.NON_EMPTY);
   }
 
 	@BeforeEach
@@ -1713,7 +1716,7 @@ class FightResourceIT {
 		try {
 			return OBJECT_MAPPER.writeValueAsString(entity);
 		}
-		catch (JsonProcessingException ex) {
+		catch (JacksonException ex) {
 			throw new RuntimeException(ex);
 		}
 	}

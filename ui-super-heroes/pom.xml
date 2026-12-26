@@ -4,7 +4,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>io.quarkus.workshop.super-heroes</groupId>
   <artifactId>ui-super-heroes</artifactId>
-  <version>3.0.0-SNAPSHOT</version>
+  <version>4.0.0-SNAPSHOT</version>
   <name>Quarkus Workshop :: Super-Heroes :: Super Heroes UI</name>
   <description>The user interface</description>
   <properties>
@@ -18,8 +18,8 @@
     <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
     <quarkus.platform.artifact-id>quarkus-bom</quarkus.platform.artifact-id>
     <quarkus.platform.group-id>io.quarkus.platform</quarkus.platform.group-id>
-    <quarkus.platform.version>3.40.2</quarkus.platform.version>
-    <quarkus.playwright.version>2.5.0</quarkus.playwright.version>
+    <quarkus.platform.version>4.0.2</quarkus.platform.version>
+    <quarkus.playwright.version>4.0.1</quarkus.playwright.version>
     <quinoa.version>2.9.3</quinoa.version>
     <surefire-plugin.version>3.6.1</surefire-plugin.version>
   </properties>
