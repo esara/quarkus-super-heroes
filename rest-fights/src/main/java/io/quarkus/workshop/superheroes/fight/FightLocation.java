@@ -2,7 +2,6 @@ package io.quarkus.workshop.superheroes.fight;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
-import jakarta.persistence.Lob;
 
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
@@ -10,8 +9,8 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
 @Embeddable
 public record FightLocation(
 	@Column(length = 500) String name,
-	@Lob String description,
-	@Lob String picture
+	@Column(columnDefinition = "text") String description,
+	@Column(columnDefinition = "text") String picture
 ) {
 	public FightLocation() {
 		this(null, null, null);

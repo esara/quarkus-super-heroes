@@ -32,17 +32,20 @@ import com.google.protobuf.Descriptors.FileDescriptor;
 public class LocationsWiremockGrpcServerResource implements QuarkusTestResourceLifecycleManager {
   private static final Path WIREMOCK_ROOT = Path.of("target", "test-classes", "wiremock");
 
-  private final WireMockServer wireMockServer =
-    new WireMockServer(
+  private final WireMockServer wireMockServer;
+
+  public LocationsWiremockGrpcServerResource() {
+    createGrpcDescriptorSet();
+    this.wireMockServer = new WireMockServer(
       wireMockConfig()
         .dynamicPort()
         .withRootDirectory(WIREMOCK_ROOT.toString())
         .extensions(new GrpcExtensionFactory())
     );
+  }
 
   @Override
   public Map<String, String> start() {
-    createGrpcDescriptorSet();
     this.wireMockServer.start();
 
     var port = getPort();

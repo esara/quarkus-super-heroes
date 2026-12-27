@@ -8,7 +8,6 @@ import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
-import jakarta.persistence.Lob;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 
@@ -36,11 +35,11 @@ public class Fight {
 	public Integer winnerLevel;
 
 	@NotEmpty
-	@Lob
+	@Column(columnDefinition = "text")
 	public String winnerPowers;
 
 	@NotEmpty
-	@Lob
+	@Column(columnDefinition = "text")
 	public String winnerPicture;
 
 	@NotEmpty
@@ -50,11 +49,11 @@ public class Fight {
 	public Integer loserLevel;
 
 	@NotEmpty
-	@Lob
+	@Column(columnDefinition = "text")
 	public String loserPowers;
 
 	@NotEmpty
-	@Lob
+	@Column(columnDefinition = "text")
 	public String loserPicture;
 
 	@NotEmpty

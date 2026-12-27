@@ -20,7 +20,7 @@ import io.smallrye.mutiny.Uni;
 @WithSession
 public class FightRepository implements PanacheRepository<Fight> {
 	public Uni<List<Fight>> listAll() {
-		return findAll().list();
+		return findAll(Sort.descending("fightDate")).list();
 	}
 
   public Uni<List<Fight>> listLatest(int page, int size) {
